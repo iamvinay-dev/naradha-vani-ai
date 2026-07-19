@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html class="light" lang="te">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0" name="viewport"/>
+<title>నారధ వాణి AI - Naradha Vani AI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&family=Work+Sans:wght@100..900&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "primary": "#0B3D91",
+                    "primary-container": "#144296",
+                    "on-primary": "#ffffff",
+                    "secondary": "#FFD700",
+                    "secondary-container": "#fcd400",
+                    "on-secondary-container": "#6e5c00",
+                    "background": "#fbf9f8",
+                    "on-background": "#1b1c1c",
+                    "surface-container": "#efeded",
+                    "surface-container-high": "#eae8e7",
+                    "on-surface-variant": "#434652",
+                    "error": "#ba1a1a",
+                    "on-error": "#ffffff",
+                },
+                fontFamily: {
+                    "display": ["Plus Jakarta Sans", "Noto Sans Telugu", "sans-serif"],
+                    "body": ["Work Sans", "Noto Sans Telugu", "sans-serif"],
+                },
+                borderRadius: { "xl": "3rem" },
+            },
+        },
+    }
+</script>
+<style>
+    :root { color-scheme: dark; }
+    body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .animate-status-fade { animation: status-fade 2s infinite alternate; }
+    .safe-area { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    .voice-pill { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    @media (max-width: 640px) {
+        body { overflow: hidden; }
+        main { padding-left: 1rem; padding-right: 1rem; }
+        nav { padding-left: 1rem; padding-right: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    }
+    @keyframes status-fade { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+    .glow-ring {
+        box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.5);
+        animation: pulse-ring 2s infinite;
+    }
+    @keyframes pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.4); }
+        70% { box-shadow: 0 0 0 24px rgba(255, 215, 0, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0); }
+    }
+    .fade-in { animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+    #bg-canvas { position: fixed; inset: 0; z-index: 0; }
+    /* Phone shell for mobile-like border */
+    .phone-shell { width: 380px; max-width: 94%; border-radius: 34px; border: 12px solid rgba(255,255,255,0.04); box-shadow: 0 20px 40px rgba(0,0,0,0.6); background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12)); padding: 12px; }
+</style>
+</head>
+<body class="bg-background text-on-background overflow-hidden font-body h-screen w-screen flex flex-col relative">
+
+<!-- Animated background -->
+<canvas id="bg-canvas"></canvas>
+<div class="absolute inset-0 bg-gradient-to-b from-primary/95 via-primary-container/90 to-[#020818]/95 z-0"></div>
+
+<!-- ============ START OVERLAY (required for mic/audio permission) ============ -->
+<div id="start-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 px-6 sm:px-8 text-center bg-[#050b1f]">
+    <div class="w-28 h-28 rounded-full overflow-hidden border-4 border-secondary shadow-xl glow-ring">
+        <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDv0bOnVtY_oA2pFSMkjgefAgUr_22z9M0KHeorMDIF9-M0QSTsU89R4jkJ6fKkGxZAno_DgShHCNAcRiyKvjbQQIYrgBcztbpYUmhGDJR-0oFspbya9xM7SVL6z3tBP2cab0HeqJcscgG_KCic0PsNtpEPI1wX6hMygh6OazzYSs8LChyF3JN2jqDE2LQJn2xcupKTVtmmFUDacAK7vjx-Axj_CdRfRYikeN-kWfloTEii6mEAyyDwUw" alt="Naradha Vani AI"/>
+    </div>
+    <div>
+        <h1 class="text-2xl font-display font-bold text-white">నారధ వాణి AI</h1>
+        <p class="text-white/70 mt-1 text-sm">Naradha Vani AI · TTD Pilgrim Voice Guide</p>
+    </div>
+    <p class="text-white/60 text-sm max-w-xs">కాల్ ప్రారంభించడానికి క్రింద నొక్కండి. మైక్రోఫోన్ అనుమతి ఇవ్వండి మరియు మీ ప్రశ్నను తెలుగు లేదా ఇంగ్లీష్‌లో అడగండి.</p>
+    <div class="voice-pill rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs text-white/70 max-w-sm">
+        <p class="font-semibold text-white">Voice-first experience</p>
+        <p class="mt-1">Ask about Tirumala temples, darshan, accommodation, and more. The AI will answer in your language.</p>
+    </div>
+    <button id="start-call-btn" class="flex items-center gap-3 bg-secondary text-on-secondary-container font-bold px-8 py-4 rounded-full shadow-lg active:scale-95 transition-transform touch-manipulation">
+        <span class="material-symbols-outlined">call</span>
+        కాల్ ప్రారంభించండి
+    </button>
+</div>
+
+<!-- ============ CALL SCREEN ============ -->
+<div class="phone-shell relative z-10 flex items-center justify-center">
+<main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-32 pt-8 sm:pt-10 safe-area">
+
+    <!-- Avatar -->
+    <div class="relative w-40 h-40 mb-6">
+        <div id="avatar-ring" class="absolute -inset-2 rounded-full border-2 border-secondary/60 transition-all duration-500"></div>
+        <div class="relative z-10 w-full h-full rounded-full overflow-hidden border-4 border-secondary-container shadow-xl">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDv0bOnVtY_oA2pFSMkjgefAgUr_22z9M0KHeorMDIF9-M0QSTsU89R4jkJ6fKkGxZAno_DgShHCNAcRiyKvjbQQIYrgBcztbpYUmhGDJR-0oFspbya9xM7SVL6z3tBP2cab0HeqJcscgG_KCic0PsNtpEPI1wX6hMygh6OazzYSs8LChyF3JN2jqDE2LQJn2xcupKTVtmmFUDacAK7vjx-Axj_CdRfRYikeN-kWfloTEii6mEAyyDwUw" alt="Naradha Vani AI"/>
+        </div>
+    </div>
+
+    <div class="text-center space-y-1 mb-4">
+        <h2 class="text-2xl font-display font-bold text-white">నారధ వాణి AI</h2>
+        <p class="text-sm text-white/70 font-display">Naradha Vani AI · Voice Assistant</p>
+    </div>
+
+    <div class="flex flex-col items-center gap-1 mb-4">
+        <p class="text-xs font-bold text-secondary animate-status-fade tracking-widest uppercase" id="status-text">CONNECTING...</p>
+        <div class="text-base font-mono text-white/80" id="call-timer">00:00</div>
+    </div>
+
+    <!-- Live transcript bubble -->
+    <div id="transcript-box" class="w-full max-w-sm min-h-[64px] bg-white/10 backdrop-blur-md rounded-2xl border border-white/10 px-4 py-3 text-sm text-white/90 fade-in hidden">
+        <p id="transcript-text" class="leading-relaxed"></p>
+    </div>
+
+    <div class="w-full max-w-sm mt-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-[11px] sm:text-xs text-white/70">
+        <p class="font-semibold uppercase tracking-[0.24em] text-secondary">Voice tips</p>
+        <p class="mt-1">Tap the mic, speak clearly, and keep your questions short for faster replies.</p>
+    </div>
+
+    <!-- Voice viz -->
+    <div class="relative w-full max-w-md h-20 mt-4">
+        <canvas class="w-full h-full" id="viz-canvas"></canvas>
+    </div>
+</main>
+</div>
+
+<!-- Call Controls -->
+<nav class="fixed bottom-0 left-0 w-full z-20 flex justify-around items-center px-4 sm:px-6 pb-5 pt-4 bg-black/30 backdrop-blur-xl border-t border-white/10 rounded-t-[2rem] safe-area">
+    <button id="mute-btn" class="flex flex-col items-center justify-center text-white p-3 rounded-full bg-white/10 transition-all duration-300 active:scale-90" title="Mute">
+        <span class="material-symbols-outlined" id="mute-icon">mic</span>
+    </button>
+    <button id="speaker-btn" class="flex flex-col items-center justify-center text-white p-3 rounded-full bg-white/10 transition-all duration-300 active:scale-90" title="Speaker">
+        <span class="material-symbols-outlined">volume_up</span>
+    </button>
+    <button class="flex flex-col items-center justify-center bg-error text-on-error rounded-full w-16 h-16 shadow-lg transition-all duration-300 active:scale-95" id="end-call" title="End Call">
+        <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">call_end</span>
+    </button>
+    <button id="text-toggle-btn" class="flex flex-col items-center justify-center text-white p-3 rounded-full bg-white/10 transition-all duration-300 active:scale-90" title="Type instead">
+        <span class="material-symbols-outlined">keyboard</span>
+    </button>
+</nav>
+
+<!-- Text input fallback (for noisy environments / no mic) -->
+<div id="text-input-bar" class="fixed bottom-24 left-0 w-full z-20 px-6 hidden">
+    <div class="flex items-center gap-2 bg-white/90 rounded-full px-4 py-2 shadow-lg">
+        <input id="text-input" type="text" placeholder="మీ ప్రశ్న టైప్ చేయండి..." class="flex-1 bg-transparent outline-none text-sm text-on-background"/>
+        <button id="text-send-btn" class="text-primary"><span class="material-symbols-outlined">send</span></button>
+    </div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const API_ENDPOINT = "/api/chat";   // Vercel serverless function (calls Groq)
+const SPEAK_ENDPOINT = "/api/speak"; // Vercel serverless function (calls Azure Speech)
+let uiLang = "te-IN"; // te-IN for Telugu, can switch to en-IN
+let currentAudio = null; // currently playing Azure audio element
+
+/* ================= STATE ================= */
+let recognition = null;
+let isMuted = false;
+let isSpeaking = false;
+let isListening = false;
+let speakerMuted = false;
+let seconds = 0;
+let timerInterval = null;
+let conversation = []; // { role: 'user'|'assistant', content }
+let voices = [];
+let telugusVoice = null;
+
+const statusEl = document.getElementById('status-text');
+const timerEl = document.getElementById('call-timer');
+const avatarRing = document.getElementById('avatar-ring');
+const transcriptBox = document.getElementById('transcript-box');
+const transcriptText = document.getElementById('transcript-text');
+
+/* ================= VOICE SELECTION (for humanoid TTS) ================= */
+function loadVoices() {
+    voices = window.speechSynthesis.getVoices();
+    // Prefer a natural Telugu voice; fall back to Hindi (closer prosody) then any Indian English
+    telugusVoice =
+        voices.find(v => v.lang === 'te-IN') ||
+        voices.find(v => v.lang && v.lang.startsWith('te')) ||
+        voices.find(v => v.lang === 'hi-IN') ||
+        voices.find(v => v.lang === 'en-IN') ||
+        voices[0];
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+/* ================= HUMANOID TTS (Azure Speech) ================= */
+// Primary path: Azure AI Speech — a more natural, warmer voice for the call.
+// Fallback path: browser SpeechSynthesis, only used if the network/API call fails,
+// so the call never goes silent even if something's wrong with the TTS backend.
+async function speak(text, onDone) {
+    stopSpeaking();
+    if (speakerMuted) {
+        // If speaker is muted, skip playing audio but call onDone so flow continues
+        setStatus("SPEAKER MUTED", "error");
+        if (onDone) setTimeout(onDone, 0);
+        return;
+    }
+    isSpeaking = true;
+    setStatus("SPEAKING...", "speaking");
+
+    try {
+        const res = await fetch(SPEAK_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, languageCode: uiLang === 'en-IN' ? 'en-IN' : 'te-IN' })
+        });
+        if (!res.ok) throw new Error("TTS API error " + res.status);
+        const data = await res.json();
+        if (!data.audio) throw new Error("No audio returned");
+
+        const audioBlob = base64ToBlob(data.audio, "audio/mp3");
+        const url = URL.createObjectURL(audioBlob);
+        const audio = new Audio(url);
+        currentAudio = audio;
+
+        audio.onended = () => { isSpeaking = false; URL.revokeObjectURL(url); if (onDone) onDone(); };
+        audio.onerror = () => { isSpeaking = false; URL.revokeObjectURL(url); if (onDone) onDone(); };
+        await audio.play();
+    } catch (err) {
+        console.warn("Azure Speech failed, falling back to browser voice:", err);
+        speakFallback(text, () => { isSpeaking = false; if (onDone) onDone(); });
+    }
+}
+
+function stopSpeaking() {
+    if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+    window.speechSynthesis.cancel();
+}
+
+function base64ToBlob(base64, mimeType) {
+    const byteChars = atob(base64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mimeType });
+}
+
+// Fallback only — the flat browser voice, used solely if Google TTS is unreachable.
+function speakFallback(text, onDone) {
+    window.speechSynthesis.cancel();
+    const sentences = text
+        .replace(/\n+/g, ' ')
+        .split(/(?<=[.।!?])\s+|(?<=\.\.\.)\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+    if (sentences.length === 0) { if (onDone) onDone(); return; }
+
+    let i = 0;
+    function speakNext() {
+        if (i >= sentences.length) { if (onDone) onDone(); return; }
+        const utter = new SpeechSynthesisUtterance(sentences[i]);
+        utter.lang = telugusVoice ? telugusVoice.lang : uiLang;
+        if (telugusVoice) utter.voice = telugusVoice;
+        utter.rate = 0.9 + (Math.random() * 0.06 - 0.03);
+        utter.pitch = 1.0 + (Math.random() * 0.08 - 0.04);
+        utter.onend = () => { i++; setTimeout(speakNext, 120); };
+        utter.onerror = () => { i++; speakNext(); };
+        window.speechSynthesis.speak(utter);
+    }
+    speakNext();
+}
+
+/* ================= SPEECH RECOGNITION (STT) ================= */
+function createRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+        setStatus("BROWSER UNSUPPORTED", "error");
+        alert("ఈ బ్రౌజర్ వాయిస్ రికగ్నిషన్‌కు మద్దతు ఇవ్వదు. దయచేసి Chrome వాడండి, లేదా టైప్ చేయండి.");
+        showTextInput(true);
+        return null;
+    }
+    const r = new SR();
+    r.lang = uiLang;
+    // Keep continuous listening to avoid missing phrases and reduce perceived lag
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 3;
+
+    r.onstart = () => { isListening = true; setStatus("LISTENING...", "listening"); };
+
+    r.onresult = (e) => {
+        let interim = "";
+        let final = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) final += t; else interim += t;
+        }
+        showTranscript(final || interim);
+        if (final) {
+            // final may come in chunks when continuous=true; handle as-is
+            handleUserSpeech(final.trim());
+        }
+    };
+
+    r.onerror = (e) => {
+        isListening = false;
+        if (e.error === 'no-speech' || e.error === 'aborted') {
+            // just retry listening silently
+            if (!isMuted && !isSpeaking) startListening();
+        } else if (e.error === 'not-allowed') {
+            setStatus("MIC BLOCKED", "error");
+            showTextInput(true);
+        }
+    };
+
+    r.onend = () => {
+        isListening = false;
+        // auto-restart quickly unless muted/speaking/ended
+        if (!isMuted && !isSpeaking && !callEnded) {
+            setTimeout(() => startListening(), 150);
+        }
+    };
+
+    return r;
+}
+
+function startListening() {
+    if (isMuted || isSpeaking || callEnded) return;
+    try {
+        recognition = recognition || createRecognition();
+        if (recognition) recognition.start();
+    } catch (err) { /* already started - ignore */ }
+}
+
+function stopListening() {
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+}
+
+/* ================= STATUS / UI HELPERS ================= */
+function setStatus(text, mode) {
+    statusEl.textContent = text;
+    avatarRing.style.borderColor =
+        mode === 'listening' ? '#4ade80' :
+        mode === 'speaking' ? '#FFD700' :
+        mode === 'error' ? '#ba1a1a' : 'rgba(255,215,0,0.6)';
+    avatarRing.style.transform = mode === 'listening' || mode === 'speaking' ? 'scale(1.06)' : 'scale(1)';
+}
+
+function showTranscript(text) {
+    if (!text) { transcriptBox.classList.add('hidden'); return; }
+    transcriptBox.classList.remove('hidden');
+    transcriptText.textContent = text;
+}
+
+function showTextInput(show) {
+    document.getElementById('text-input-bar').classList.toggle('hidden', !show);
+}
+
+/* ================= CONVERSATION FLOW ================= */
+let callEnded = false;
+
+async function handleUserSpeech(userText) {
+    if (!userText || callEnded) return;
+    stopListening();
+    showTranscript(userText);
+    conversation.push({ role: 'user', content: userText });
+    setStatus("PROCESSING...", "processing");
+
+    try {
+        const reply = await fetchReply(conversation);
+        conversation.push({ role: 'assistant', content: reply });
+        // keep conversation short to save tokens
+        if (conversation.length > 14) conversation = conversation.slice(-14);
+        // show and speak with a friendly smiley tone
+        const replyWithSmiley = ensureSmiley(reply);
+        showTranscript(replyWithSmiley);
+        speak(replyWithSmiley, () => {
+            showTranscript("");
+            if (!isMuted && !callEnded) startListening();
+        });
+    } catch (err) {
+        console.error(err);
+        const fallback = "క్షమించండి, ఒక చిన్న సాంకేతిక సమస్య వచ్చింది. దయచేసి మళ్ళీ ప్రయత్నించండి.";
+        const fb = ensureSmiley(fallback);
+        speak(fb, () => { if (!isMuted && !callEnded) startListening(); });
+    }
+}
+
+function ensureSmiley(text) {
+    if (!text) return text;
+    // Append a friendly tone word if not already present
+    if (/సంతోష|సహృద|సౌమ్య/.test(text)) return text;
+    return text.trim() + ' సంతోషంగా';
+}
+
+async function fetchReply(messages) {
+    const res = await fetch(API_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages })
+    });
+    if (!res.ok) throw new Error("API error " + res.status);
+    const data = await res.json();
+    return data.reply;
+}
+
+/* ================= CALL LIFECYCLE ================= */
+function startCall() {
+    document.getElementById('start-overlay').classList.add('hidden');
+    seconds = 0;
+    timerInterval = setInterval(() => {
+        seconds++;
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+
+    setStatus("CONNECTING...", "connecting");
+
+    const greeting = "నారధ వాణి AI కు స్వాగతం. నేను నారద మహర్షి స్ఫూర్తితో రూపొందించబడిన AI సహాయకుడిని. తిరుమల తిరుపతి దేవస్థానానికి సంబంధించిన సమాచారం మీకు అందిస్తాను. దయచేసి మీ ప్రశ్న అడగండి.";
+    conversation.push({ role: 'assistant', content: greeting });
+
+    setTimeout(() => {
+        if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+        showTranscript(greeting);
+        if (!speakerMuted) {
+            speak(greeting, () => {
+                showTranscript("");
+                if (!isMuted) startListening();
+            });
+        } else {
+            setTimeout(() => { showTranscript(""); if (!isMuted) startListening(); }, 400);
+        }
+    }, 900);
+}
+
+function endCall() {
+    callEnded = true;
+    clearInterval(timerInterval);
+    stopSpeaking();
+    stopListening();
+    setStatus("CALL ENDED", "error");
+    setTimeout(() => window.location.reload(), 1200);
+}
+
+/* ================= CONTROLS ================= */
+document.getElementById('start-call-btn').addEventListener('click', () => {
+    (async () => {
+        if (navigator.vibrate) navigator.vibrate(25);
+        try {
+            await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+            alert('Microphone permission denied. Please allow microphone access or use the text input.');
+            showTextInput(true);
+            return;
+        }
+        // Unlock speechSynthesis (fallback path) on user gesture
+        const unlock = new SpeechSynthesisUtterance('');
+        window.speechSynthesis.speak(unlock);
+        // Unlock <audio> playback (Azure TTS path) on user gesture
+        const silentAudio = new Audio("data:audio/mp3;base64,//uQx");
+        silentAudio.play().catch(() => {});
+        startCall();
+    })();
+});
+
+document.getElementById('end-call').addEventListener('click', endCall);
+
+document.getElementById('mute-btn').addEventListener('click', () => {
+    isMuted = !isMuted;
+    document.getElementById('mute-icon').textContent = isMuted ? 'mic_off' : 'mic';
+    if (isMuted) { stopListening(); setStatus("MUTED", "error"); }
+    else if (!isSpeaking) { startListening(); }
+});
+
+document.getElementById('speaker-btn').addEventListener('click', (e) => {
+    speakerMuted = !speakerMuted;
+    e.currentTarget.classList.toggle('bg-secondary', !speakerMuted);
+    const icon = e.currentTarget.querySelector('.material-symbols-outlined');
+    if (icon) icon.textContent = speakerMuted ? 'volume_off' : 'volume_up';
+    if (speakerMuted) {
+        stopSpeaking();
+        setStatus('SPEAKER MUTED', 'error');
+    } else {
+        setStatus('SPEAKER ON', 'speaking');
+    }
+});
+
+document.getElementById('text-toggle-btn').addEventListener('click', () => {
+    const bar = document.getElementById('text-input-bar');
+    bar.classList.toggle('hidden');
+});
+
+document.getElementById('text-send-btn').addEventListener('click', sendTypedMessage);
+document.getElementById('text-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendTypedMessage();
+});
+function sendTypedMessage() {
+    const input = document.getElementById('text-input');
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    stopListening();
+    handleUserSpeech(val);
+}
+
+/* ================= BACKGROUND VOICE VISUALIZER ================= */
+const canvas = document.getElementById('viz-canvas');
+const ctx = canvas.getContext('2d');
+let vw, vh;
+function resizeViz() { vw = canvas.width = canvas.offsetWidth; vh = canvas.height = canvas.offsetHeight; }
+window.addEventListener('resize', resizeViz);
+resizeViz();
+
+function drawViz() {
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.beginPath();
+    ctx.strokeStyle = isSpeaking ? 'rgba(255,215,0,0.6)' : isListening ? 'rgba(74,222,128,0.5)' : 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 2;
+    const amp = isSpeaking || isListening ? 14 : 4;
+    ctx.moveTo(0, vh / 2);
+    for (let x = 0; x < vw; x++) {
+        ctx.lineTo(x, vh / 2 + Math.sin(x * 0.06 + Date.now() * 0.006) * amp * Math.sin(x / vw * Math.PI));
+    }
+    ctx.stroke();
+    requestAnimationFrame(drawViz);
+}
+drawViz();
+
+/* Simple starfield background */
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeBg);
+resizeBg();
+const stars = Array.from({length: 80}, () => ({
+    x: Math.random() * bgCanvas.width,
+    y: Math.random() * bgCanvas.height,
+    r: Math.random() * 1.4 + 0.2,
+    tw: Math.random() * Math.PI * 2
+}));
+function drawBg() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    stars.forEach(s => {
+        s.tw += 0.02;
+        bgCtx.fillStyle = `rgba(255,215,0,${0.3 + Math.sin(s.tw) * 0.3})`;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fill();
+    });
+    requestAnimationFrame(drawBg);
+}
+drawBg();
+</script>
+</body>
+</html>
