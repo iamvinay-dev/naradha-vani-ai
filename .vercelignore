@@ -1,0 +1,6 @@
+# Ignore local files and secrets during Vercel deployment
+server.js
+.env
+node_modules
+.git
+*.log

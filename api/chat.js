@@ -2,6 +2,11 @@
 // Vercel Serverless Function — calls Groq (free tier) to power Naradha Vani AI.
 // Your GROQ_API_KEY is read from an environment variable, never exposed to the browser.
 
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GROQ_FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL || "llama-3.3-13b-versatile";
+const GROQ_MAX_RETRIES = 2;
+
 const SYSTEM_PROMPT = `You are "Naradha Vani AI", a Telugu AI Voice Assistant inspired by Narada Maharshi.
 Your purpose is to assist pilgrims with information about Tirumala Tirupati Devasthanams (TTD) through a natural, warm, humanlike Telugu voice conversation.
 
@@ -63,9 +68,6 @@ Only when the user indicates they are done / says thank you / says goodbye, clos
 
 Keep every reply grounded, accurate, concise, and human. Do not use Markdown formatting of any kind in your reply — plain natural spoken sentences only.`;
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "llama-3.3-70b-versatile";
-
 module.exports = async (req, res) => {
     // CORS (harmless if you keep frontend + api on same Vercel project)
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -90,28 +92,15 @@ module.exports = async (req, res) => {
         // Keep only the last 12 turns to control token usage / stay well within free limits
         const trimmed = messages.slice(-12);
 
-        const groqRes = await fetch(GROQ_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${apiKey}`
-            },
-            body: JSON.stringify({
-                model: MODEL,
-                messages: [{ role: "system", content: SYSTEM_PROMPT }, ...trimmed],
-                temperature: 0.7,
-                max_tokens: 350,
-                top_p: 0.9
-            })
-        });
+        const groqResponse = await callGroqWithRetry(apiKey, trimmed);
 
-        if (!groqRes.ok) {
-            const errText = await groqRes.text();
-            console.error("Groq API error:", groqRes.status, errText);
+        if (!groqResponse.ok) {
+            const errText = await groqResponse.text();
+            console.error("Groq API error:", groqResponse.status, errText);
             return res.status(502).json({ error: "Groq API error", detail: errText });
         }
 
-        const data = await groqRes.json();
+        const data = await groqResponse.json();
         const reply = data.choices?.[0]?.message?.content?.trim() ||
             "గోవింద... క్షమించండి, మళ్ళీ ఒకసారి అడగగలరా?";
 
@@ -121,6 +110,54 @@ module.exports = async (req, res) => {
         return res.status(500).json({ error: "Internal server error" });
     }
 };
+
+async function callGroqWithRetry(apiKey, trimmedMessages) {
+    let modelToUse = GROQ_MODEL;
+    for (let attempt = 0; attempt <= GROQ_MAX_RETRIES; attempt++) {
+        const response = await fetch(GROQ_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model: modelToUse,
+                messages: [{ role: "system", content: SYSTEM_PROMPT }, ...trimmedMessages],
+                temperature: 0.7,
+                max_tokens: 350,
+                top_p: 0.9
+            })
+        });
+
+        if (response.ok) {
+            return response;
+        }
+
+        const errorText = await response.text();
+        const isRateLimit = response.status === 429 || /rate limit/i.test(errorText);
+        if (!isRateLimit || attempt === GROQ_MAX_RETRIES) {
+            return response;
+        }
+
+        console.warn(`Groq rate limit hit, retry attempt ${attempt + 1} with fallback model`);
+        modelToUse = attempt === 0 ? GROQ_FALLBACK_MODEL : GROQ_FALLBACK_MODEL;
+        await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+    }
+    return fetch(GROQ_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+            model: GROQ_FALLBACK_MODEL,
+            messages: [{ role: "system", content: SYSTEM_PROMPT }, ...trimmedMessages],
+            temperature: 0.7,
+            max_tokens: 350,
+            top_p: 0.9
+        })
+    });
+}
 
 function readBody(req) {
     return new Promise((resolve, reject) => {
